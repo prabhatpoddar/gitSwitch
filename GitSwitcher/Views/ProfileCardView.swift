@@ -1,0 +1,140 @@
+import SwiftUI
+
+/// Compact rounded profile card shown in the menu-bar popover.
+struct ProfileCardView: View {
+    let profile: GitProfile
+    let isActive: Bool
+    let isGitOnlyMatched: Bool
+    let isDefault: Bool
+    let isSwitching: Bool
+    let hasKeychainToken: Bool
+    let onSelect: () -> Void
+    let onEdit: () -> Void
+
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: onSelect) {
+            HStack(spacing: 10) {
+                indicatorView
+
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 6) {
+                        Text(profile.name)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.primary)
+                            .lineLimit(1)
+
+                        if isDefault {
+                            Text("Default")
+                                .font(.caption2.weight(.medium))
+                                .padding(.horizontal, 5)
+                                .padding(.vertical, 1)
+                                .background(Color.secondary.opacity(0.16), in: Capsule())
+                                .foregroundStyle(.secondary)
+                        }
+
+                        if hasKeychainToken {
+                            Image(systemName: "key.fill")
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                                .help("Token stored in macOS Keychain")
+                        }
+
+                        Spacer(minLength: 4)
+
+                        if isActive {
+                            Text("Active")
+                                .font(.caption2.weight(.semibold))
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(Color.green.opacity(0.16), in: Capsule())
+                                .foregroundStyle(.green)
+                        } else if isGitOnlyMatched {
+                            Text("Git Only")
+                                .font(.caption2.weight(.semibold))
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(Color.orange.opacity(0.16), in: Capsule())
+                                .foregroundStyle(.orange)
+                        }
+                    }
+
+                    Text("\(profile.gitUsername) · \(profile.gitEmail)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+
+                    HStack(spacing: 4) {
+                        Image(systemName: "person.badge.key")
+                            .font(.caption2)
+                            .foregroundStyle(.tertiary)
+                        Text("gh: \(profile.githubUsername)")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                }
+
+                Button(action: onEdit) {
+                    Image(systemName: "pencil")
+                        .font(.caption)
+                        .foregroundStyle(isHovered ? .primary : .tertiary)
+                        .frame(width: 22, height: 22)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("Edit \(profile.name)")
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 9)
+            .background(cardBackground)
+            .overlay(cardBorder)
+            .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .disabled(isSwitching)
+        .onHover { hovering in
+            isHovered = hovering
+        }
+    }
+
+    @ViewBuilder
+    private var indicatorView: some View {
+        if isSwitching {
+            ProgressView()
+                .controlSize(.small)
+                .frame(width: 18, height: 18)
+        } else if isActive {
+            Image(systemName: "checkmark.circle.fill")
+                .font(.system(size: 16))
+                .foregroundStyle(.green)
+                .frame(width: 18, height: 18)
+        } else {
+            Image(systemName: "circle")
+                .font(.system(size: 16))
+                .foregroundStyle(isHovered ? .primary : .tertiary)
+                .frame(width: 18, height: 18)
+        }
+    }
+
+    private var cardBackground: some View {
+        RoundedRectangle(cornerRadius: 10, style: .continuous)
+            .fill(
+                isActive
+                    ? Color.green.opacity(0.08)
+                    : (isHovered ? Color(nsColor: .controlBackgroundColor) : Color(nsColor: .controlBackgroundColor).opacity(0.65))
+            )
+    }
+
+    private var cardBorder: some View {
+        RoundedRectangle(cornerRadius: 10, style: .continuous)
+            .strokeBorder(
+                isActive
+                    ? Color.green.opacity(0.45)
+                    : (isHovered ? Color.primary.opacity(0.18) : Color.primary.opacity(0.08)),
+                lineWidth: 1
+            )
+    }
+}

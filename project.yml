@@ -1,0 +1,49 @@
+name: GitSwitcher
+options:
+  bundleIdPrefix: com.gitswitcher
+  deploymentTarget:
+    macOS: "14.0"
+  xcodeVersion: "16.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "6.0"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    ARCHS: "arm64"
+    ONLY_ACTIVE_ARCH: YES
+
+targets:
+  GitSwitcher:
+    type: application
+    platform: macOS
+    sources:
+      - path: GitSwitcher
+        excludes:
+          - "*.entitlements"
+          - "Info.plist"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.gitswitcher.app
+        INFOPLIST_FILE: GitSwitcher/Info.plist
+        CODE_SIGN_ENTITLEMENTS: GitSwitcher/GitSwitcher.entitlements
+        ENABLE_HARDENED_RUNTIME: YES
+        ENABLE_APP_SANDBOX: NO
+        COMBINE_HIDPI_IMAGES: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+
+  GitSwitcherTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: GitSwitcherTests
+    dependencies:
+      - target: GitSwitcher
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.gitswitcher.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/GitSwitcher.app/Contents/MacOS/GitSwitcher"
+        BUNDLE_LOADER: "$(TEST_HOST)"

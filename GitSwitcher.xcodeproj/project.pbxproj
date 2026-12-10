@@ -1,0 +1,437 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		100000000000000000000001 /* GitSwitcherApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000001 /* GitSwitcherApp.swift */; };
+		100000000000000000000002 /* GitProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000002 /* GitProfile.swift */; };
+		100000000000000000000003 /* SwitchStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000003 /* SwitchStatus.swift */; };
+		100000000000000000000004 /* CommandRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000004 /* CommandRunner.swift */; };
+		100000000000000000000005 /* KeychainService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000005 /* KeychainService.swift */; };
+		100000000000000000000006 /* GitCLIService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000006 /* GitCLIService.swift */; };
+		100000000000000000000007 /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000007 /* NotificationService.swift */; };
+		100000000000000000000008 /* ProfileStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000008 /* ProfileStore.swift */; };
+		100000000000000000000009 /* MenuBarIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000009 /* MenuBarIcon.swift */; };
+		100000000000000000000010 /* ProfileCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000010 /* ProfileCardView.swift */; };
+		100000000000000000000011 /* ProfileEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000011 /* ProfileEditorView.swift */; };
+		100000000000000000000012 /* MenuBarPopoverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000012 /* MenuBarPopoverView.swift */; };
+		100000000000000000000013 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000013 /* SettingsView.swift */; };
+		100000000000000000000014 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000014 /* Assets.xcassets */; };
+		100000000000000000000015 /* GitCLIServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000015 /* GitCLIServiceTests.swift */; };
+		100000000000000000000016 /* ProfileStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000016 /* ProfileStoreTests.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		300000000000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 800000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 400000000000000000000001;
+			remoteInfo = GitSwitcher;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		200000000000000000000001 /* GitSwitcherApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitSwitcherApp.swift; sourceTree = "<group>"; };
+		200000000000000000000002 /* GitProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitProfile.swift; sourceTree = "<group>"; };
+		200000000000000000000003 /* SwitchStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwitchStatus.swift; sourceTree = "<group>"; };
+		200000000000000000000004 /* CommandRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandRunner.swift; sourceTree = "<group>"; };
+		200000000000000000000005 /* KeychainService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainService.swift; sourceTree = "<group>"; };
+		200000000000000000000006 /* GitCLIService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitCLIService.swift; sourceTree = "<group>"; };
+		200000000000000000000007 /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
+		200000000000000000000008 /* ProfileStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileStore.swift; sourceTree = "<group>"; };
+		200000000000000000000009 /* MenuBarIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarIcon.swift; sourceTree = "<group>"; };
+		200000000000000000000010 /* ProfileCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileCardView.swift; sourceTree = "<group>"; };
+		200000000000000000000011 /* ProfileEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileEditorView.swift; sourceTree = "<group>"; };
+		200000000000000000000012 /* MenuBarPopoverView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarPopoverView.swift; sourceTree = "<group>"; };
+		200000000000000000000013 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		200000000000000000000014 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		200000000000000000000015 /* GitCLIServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitCLIServiceTests.swift; sourceTree = "<group>"; };
+		200000000000000000000016 /* ProfileStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileStoreTests.swift; sourceTree = "<group>"; };
+		200000000000000000000017 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		200000000000000000000018 /* GitSwitcher.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = GitSwitcher.entitlements; sourceTree = "<group>"; };
+		200000000000000000000019 /* GitSwitcher.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GitSwitcher.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		200000000000000000000020 /* GitSwitcherTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = GitSwitcherTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		500000000000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		500000000000000000000002 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		600000000000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				600000000000000000000002 /* GitSwitcher */,
+				600000000000000000000007 /* GitSwitcherTests */,
+				600000000000000000000008 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		600000000000000000000002 /* GitSwitcher */ = {
+			isa = PBXGroup;
+			children = (
+				600000000000000000000003 /* App */,
+				600000000000000000000004 /* Models */,
+				600000000000000000000005 /* Services */,
+				600000000000000000000006 /* Views */,
+				200000000000000000000014 /* Assets.xcassets */,
+				200000000000000000000017 /* Info.plist */,
+				200000000000000000000018 /* GitSwitcher.entitlements */,
+			);
+			path = GitSwitcher;
+			sourceTree = "<group>";
+		};
+		600000000000000000000003 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				200000000000000000000001 /* GitSwitcherApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		600000000000000000000004 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				200000000000000000000002 /* GitProfile.swift */,
+				200000000000000000000003 /* SwitchStatus.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		600000000000000000000005 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				200000000000000000000004 /* CommandRunner.swift */,
+				200000000000000000000005 /* KeychainService.swift */,
+				200000000000000000000006 /* GitCLIService.swift */,
+				200000000000000000000007 /* NotificationService.swift */,
+				200000000000000000000008 /* ProfileStore.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		600000000000000000000006 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				200000000000000000000009 /* MenuBarIcon.swift */,
+				200000000000000000000010 /* ProfileCardView.swift */,
+				200000000000000000000011 /* ProfileEditorView.swift */,
+				200000000000000000000012 /* MenuBarPopoverView.swift */,
+				200000000000000000000013 /* SettingsView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		600000000000000000000007 /* GitSwitcherTests */ = {
+			isa = PBXGroup;
+			children = (
+				200000000000000000000015 /* GitCLIServiceTests.swift */,
+				200000000000000000000016 /* ProfileStoreTests.swift */,
+			);
+			path = GitSwitcherTests;
+			sourceTree = "<group>";
+		};
+		600000000000000000000008 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				200000000000000000000019 /* GitSwitcher.app */,
+				200000000000000000000020 /* GitSwitcherTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		400000000000000000000001 /* GitSwitcher */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 700000000000000000000002 /* Build configuration list for PBXNativeTarget "GitSwitcher" */;
+			buildPhases = (
+				900000000000000000000001 /* Sources */,
+				500000000000000000000001 /* Frameworks */,
+				A00000000000000000000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = GitSwitcher;
+			productName = GitSwitcher;
+			productReference = 200000000000000000000019 /* GitSwitcher.app */;
+			productType = "com.apple.product-type.application";
+		};
+		400000000000000000000002 /* GitSwitcherTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 700000000000000000000003 /* Build configuration list for PBXNativeTarget "GitSwitcherTests" */;
+			buildPhases = (
+				900000000000000000000002 /* Sources */,
+				500000000000000000000002 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B00000000000000000000001 /* PBXTargetDependency */,
+			);
+			name = GitSwitcherTests;
+			productName = GitSwitcherTests;
+			productReference = 200000000000000000000020 /* GitSwitcherTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		800000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					400000000000000000000001 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+					400000000000000000000002 = {
+						CreatedOnToolsVersion = 16.0;
+						TestTargetID = 400000000000000000000001;
+					};
+				};
+			};
+			buildConfigurationList = 700000000000000000000001 /* Build configuration list for PBXProject "GitSwitcher" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 600000000000000000000001;
+			productRefGroup = 600000000000000000000008 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				400000000000000000000001 /* GitSwitcher */,
+				400000000000000000000002 /* GitSwitcherTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A00000000000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				100000000000000000000014 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		900000000000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				100000000000000000000001 /* GitSwitcherApp.swift in Sources */,
+				100000000000000000000002 /* GitProfile.swift in Sources */,
+				100000000000000000000003 /* SwitchStatus.swift in Sources */,
+				100000000000000000000004 /* CommandRunner.swift in Sources */,
+				100000000000000000000005 /* KeychainService.swift in Sources */,
+				100000000000000000000006 /* GitCLIService.swift in Sources */,
+				100000000000000000000007 /* NotificationService.swift in Sources */,
+				100000000000000000000008 /* ProfileStore.swift in Sources */,
+				100000000000000000000009 /* MenuBarIcon.swift in Sources */,
+				100000000000000000000010 /* ProfileCardView.swift in Sources */,
+				100000000000000000000011 /* ProfileEditorView.swift in Sources */,
+				100000000000000000000012 /* MenuBarPopoverView.swift in Sources */,
+				100000000000000000000013 /* SettingsView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		900000000000000000000002 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				100000000000000000000015 /* GitCLIServiceTests.swift in Sources */,
+				100000000000000000000016 /* ProfileStoreTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		B00000000000000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 400000000000000000000001 /* GitSwitcher */;
+			targetProxy = 300000000000000000000001 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		C00000000000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ARCHS = arm64;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		C00000000000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ARCHS = arm64;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0.0;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		C00000000000000000000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = GitSwitcher/GitSwitcher.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = GitSwitcher/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.gitswitcher.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		C00000000000000000000004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = GitSwitcher/GitSwitcher.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = GitSwitcher/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.gitswitcher.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+		C00000000000000000000005 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_IDENTITY = "-";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.gitswitcher.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/GitSwitcher.app/Contents/MacOS/GitSwitcher";
+			};
+			name = Debug;
+		};
+		C00000000000000000000006 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_IDENTITY = "-";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.gitswitcher.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/GitSwitcher.app/Contents/MacOS/GitSwitcher";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		700000000000000000000001 /* Build configuration list for PBXProject "GitSwitcher" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C00000000000000000000001 /* Debug */,
+				C00000000000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		700000000000000000000002 /* Build configuration list for PBXNativeTarget "GitSwitcher" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C00000000000000000000003 /* Debug */,
+				C00000000000000000000004 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		700000000000000000000003 /* Build configuration list for PBXNativeTarget "GitSwitcherTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C00000000000000000000005 /* Debug */,
+				C00000000000000000000006 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+	};
+	rootObject = 800000000000000000000001 /* Project object */;
+}
