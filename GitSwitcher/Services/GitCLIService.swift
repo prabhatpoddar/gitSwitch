@@ -500,7 +500,7 @@ final class GitCLIService: Sendable {
                     "--git-protocol", "https",
                     "--skip-ssh-key",
                     "--web",
-                    "--scopes", "user:email",
+                    "--scopes", "user:email,workflow",
                     "--clipboard"
                 ],
                 environmentOverrides: [

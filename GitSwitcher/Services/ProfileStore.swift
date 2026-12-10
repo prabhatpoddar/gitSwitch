@@ -121,6 +121,7 @@ final class ProfileStore {
     }
 
     func refreshSystemState() async {
+        guard !isRefreshing else { return }
         isRefreshing = true
         let latest = await cliService.fetchSystemState(additionalHosts: profiles.map(\.host))
         systemState = latest

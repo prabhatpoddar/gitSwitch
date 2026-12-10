@@ -389,6 +389,7 @@ struct GitCLIServiceTests {
         runner.handler = { path, args in
             if path.hasSuffix("/gh") {
                 if args.starts(with: ["auth", "login"]) {
+                    #expect(args.contains("user:email,workflow"))
                     return CommandResult(exitCode: 0, stdout: "Logged in as jane-work\n", stderr: "")
                 }
                 if args == ["api", "user"] {

@@ -42,6 +42,9 @@ struct MenuBarPopoverView: View {
         .task {
             await store.refreshSystemState()
         }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
+            Task { await store.refreshSystemState() }
+        }
     }
 
     private var providerChooserView: some View {
