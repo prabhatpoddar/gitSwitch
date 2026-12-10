@@ -447,6 +447,18 @@ private struct GeneralSettingsTab: View {
                     }
                 }
 
+                LabeledContent("Git HTTPS Credential (github.com)") {
+                    if let credUser = store.systemState.gitCredentialUser {
+                        Text(credUser)
+                            .font(.caption)
+                            .foregroundStyle(store.systemState.isGitCredentialMismatched ? Color.orange : Color.green)
+                    } else {
+                        Text("Not resolved")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+
                 Button("Re-check Environment") {
                     Task { await store.refreshSystemState() }
                 }

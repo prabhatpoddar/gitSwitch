@@ -166,6 +166,20 @@ struct MenuBarPopoverView: View {
                         .foregroundStyle(.orange)
                 }
             }
+
+            if store.systemState.isGitCredentialMismatched,
+               let credUser = store.systemState.gitCredentialUser {
+                HStack(spacing: 6) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.caption2)
+                        .foregroundStyle(.orange)
+                        .frame(width: 14)
+                    Text("Git HTTPS credential is cached as '\(credUser)'. Click a profile to sync.")
+                        .font(.caption2)
+                        .foregroundStyle(.orange)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)

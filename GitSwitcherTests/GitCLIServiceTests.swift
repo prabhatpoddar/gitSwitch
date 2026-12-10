@@ -25,7 +25,7 @@ final class MockCommandRunner: CommandRunning, @unchecked Sendable {
         executables[name]
     }
 
-    func run(executablePath: String, arguments: [String]) async throws -> CommandResult {
+    func run(executablePath: String, arguments: [String], stdinText: String?) async throws -> CommandResult {
         stateLock.withLock {
             $0.append(Invocation(executablePath: executablePath, arguments: arguments))
         }
@@ -55,6 +55,7 @@ struct GitCLIServiceTests {
         var currentGitName = "Old Name"
         var currentGitEmail = "old@example.com"
         var currentGHUser = "olduser"
+        var setupGitConfigured = false
 
         runner.handler = { path, args in
             if path.hasSuffix("/git") {
@@ -66,6 +67,20 @@ struct GitCLIServiceTests {
                 }
                 if args == ["config", "--global", "--get", "user.email"] {
                     return CommandResult(exitCode: 0, stdout: currentGitEmail + "\n", stderr: "")
+                }
+                if args == ["config", "--global", "--get-all", "credential.https://github.com.helper"] {
+                    if setupGitConfigured {
+                        return CommandResult(exitCode: 0, stdout: "\n!/opt/homebrew/bin/gh auth git-credential\n", stderr: "")
+                    }
+                    return CommandResult(exitCode: 1, stdout: "", stderr: "")
+                }
+                if args == ["credential", "fill"] {
+                    let resolvedUser = setupGitConfigured ? currentGHUser : "olduser"
+                    return CommandResult(
+                        exitCode: 0,
+                        stdout: "protocol=https\nhost=github.com\nusername=\(resolvedUser)\n",
+                        stderr: ""
+                    )
                 }
                 if args.count == 4, args[0] == "config", args[1] == "--global", args[2] == "user.name" {
                     currentGitName = args[3]
@@ -84,6 +99,10 @@ struct GitCLIServiceTests {
                 if args == ["auth", "switch", "--user", "acme-jane"] {
                     currentGHUser = "acme-jane"
                     return CommandResult(exitCode: 0, stdout: "✓ Switched active account for github.com to acme-jane\n", stderr: "")
+                }
+                if args == ["auth", "setup-git", "--hostname", "github.com"] {
+                    setupGitConfigured = true
+                    return CommandResult(exitCode: 0, stdout: "", stderr: "")
                 }
                 if args == ["auth", "status", "--json", "hosts", "--no-refresh"] {
                     let json = """
@@ -117,6 +136,7 @@ struct GitCLIServiceTests {
             #expect(state.gitUserName == "Jane Doe")
             #expect(state.gitUserEmail == "jane@acme.com")
             #expect(state.ghActiveUser == "acme-jane")
+            #expect(state.gitCredentialUser == "acme-jane")
             #expect(state.ghAuthenticatedUsers == ["personal-jane", "acme-jane"])
         case .failure(let error):
             Issue.record("Expected success, got error: \(error)")
@@ -125,6 +145,54 @@ struct GitCLIServiceTests {
         #expect(runner.invocations.contains(.init(executablePath: "/usr/bin/git", arguments: ["config", "--global", "user.name", "Jane Doe"])))
         #expect(runner.invocations.contains(.init(executablePath: "/usr/bin/git", arguments: ["config", "--global", "user.email", "jane@acme.com"])))
         #expect(runner.invocations.contains(.init(executablePath: "/opt/homebrew/bin/gh", arguments: ["auth", "switch", "--user", "acme-jane"])))
+        #expect(runner.invocations.contains(.init(executablePath: "/opt/homebrew/bin/gh", arguments: ["auth", "setup-git", "--hostname", "github.com"])))
+    }
+
+    @Test func staleGitCredentialHelperMismatchFailsVerification() async {
+        let runner = MockCommandRunner()
+        runner.handler = { path, args in
+            if path.hasSuffix("/git") {
+                if args == ["config", "--global", "--get", "user.name"] {
+                    return CommandResult(exitCode: 0, stdout: "Jane Doe\n", stderr: "")
+                }
+                if args == ["config", "--global", "--get", "user.email"] {
+                    return CommandResult(exitCode: 0, stdout: "jane@acme.com\n", stderr: "")
+                }
+                if args == ["credential", "fill"] {
+                    return CommandResult(
+                        exitCode: 0,
+                        stdout: "protocol=https\nhost=github.com\nusername=stale-osxkeychain-user\n",
+                        stderr: ""
+                    )
+                }
+                return CommandResult(exitCode: 0, stdout: "", stderr: "")
+            }
+            if path.hasSuffix("/gh") {
+                if args == ["auth", "status", "--json", "hosts", "--no-refresh"] {
+                    let json = """
+                    { "hosts": { "github.com": [ { "login": "acme-jane", "active": true } ] } }
+                    """
+                    return CommandResult(exitCode: 0, stdout: json, stderr: "")
+                }
+                return CommandResult(exitCode: 0, stdout: "", stderr: "")
+            }
+            return CommandResult(exitCode: 0, stdout: "", stderr: "")
+        }
+
+        let service = GitCLIService(runner: runner)
+        let profile = GitProfile(
+            name: "Company",
+            gitUsername: "Jane Doe",
+            gitEmail: "jane@acme.com",
+            githubUsername: "acme-jane"
+        )
+
+        let result = await service.switchProfile(profile)
+        guard case .failure(.verificationFailed(let detail)) = result else {
+            Issue.record("Expected verificationFailed when git credential fill is stale, got \(result)")
+            return
+        }
+        #expect(detail.contains("stale-osxkeychain-user"))
     }
 
     @Test func missingGitHubCLIFailsExplicitlyWithoutSilentSuccess() async {

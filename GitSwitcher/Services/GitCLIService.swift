@@ -22,6 +22,7 @@ final class GitCLIService: Sendable {
             async let versionResult = try? runner.run(executablePath: gitPath, arguments: ["--version"])
             async let nameResult = try? runner.run(executablePath: gitPath, arguments: ["config", "--global", "--get", "user.name"])
             async let emailResult = try? runner.run(executablePath: gitPath, arguments: ["config", "--global", "--get", "user.email"])
+            async let credentialUser = fetchGitCredentialUser(gitPath: gitPath)
 
             if let ver = await versionResult, ver.exitCode == 0 {
                 state.gitVersion = firstNonEmptyLine(ver.stdout)
@@ -32,6 +33,7 @@ final class GitCLIService: Sendable {
             if let email = await emailResult, email.exitCode == 0 {
                 state.gitUserEmail = nonEmptyTrimmed(email.stdout)
             }
+            state.gitCredentialUser = await credentialUser
         }
 
         if let ghPath {
@@ -100,11 +102,16 @@ final class GitCLIService: Sendable {
 
                 return .failure(.ghSwitchFailed(gitUpdated: true, detail: detail))
             }
+
+            // Ensure Git delegates `https://github.com` HTTPS credentials to `gh` instead of stale osxkeychain.
+            try await ensureGHGitCredentialHelper(gitPath: gitPath, ghPath: ghPath)
+        } catch let error as GitSwitchError {
+            return .failure(error)
         } catch {
             return .failure(.ghSwitchFailed(gitUpdated: true, detail: error.localizedDescription))
         }
 
-        // Step 3: Verify both Git identity and GitHub CLI active account actually switched.
+        // Step 3: Verify Git identity, GitHub CLI active account, and Git HTTPS credential all switched.
         let verifiedState = await fetchSystemState()
         var mismatches: [String] = []
 
@@ -122,6 +129,12 @@ final class GitCLIService: Sendable {
         if activeGH.caseInsensitiveCompare(candidate.githubUsername) != .orderedSame {
             mismatches.append(
                 "GitHub CLI active account is '\(verifiedState.ghActiveUser ?? "none")' (expected '\(candidate.githubUsername)')."
+            )
+        }
+        if let credentialUser = verifiedState.gitCredentialUser,
+           credentialUser.caseInsensitiveCompare(candidate.githubUsername) != .orderedSame {
+            mismatches.append(
+                "Git HTTPS credential for github.com resolved to '\(credentialUser)' (expected '\(candidate.githubUsername)')."
             )
         }
 
@@ -244,6 +257,63 @@ final class GitCLIService: Sendable {
     }
 
     // MARK: - Helpers
+
+    private func fetchGitCredentialUser(gitPath: String) async -> String? {
+        guard let result = try? await runner.run(
+            executablePath: gitPath,
+            arguments: ["credential", "fill"],
+            stdinText: "protocol=https\nhost=github.com\n\n"
+        ), result.exitCode == 0 else {
+            return nil
+        }
+
+        // Extract only `username=` and discard all other credential attributes immediately.
+        for rawLine in result.stdout.components(separatedBy: .newlines) {
+            let line = rawLine.trimmingCharacters(in: .whitespacesAndNewlines)
+            if line.hasPrefix("username=") {
+                let username = String(line.dropFirst("username=".count))
+                return username.isEmpty ? nil : username
+            }
+        }
+        return nil
+    }
+
+    private func ensureGHGitCredentialHelper(gitPath: String, ghPath: String) async throws {
+        let existing = try? await runner.run(
+            executablePath: gitPath,
+            arguments: ["config", "--global", "--get-all", "credential.https://github.com.helper"]
+        )
+
+        if let existing, existing.exitCode == 0 {
+            let lines = existing.stdout
+                .components(separatedBy: .newlines)
+                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            // Drop trailing empty line caused by final newline in stdout.
+            let helpers = (lines.last == "") ? Array(lines.dropLast()) : lines
+            if helpers.first == "",
+               let lastHelper = helpers.last,
+               lastHelper.contains("gh auth git-credential") {
+                return
+            }
+
+            // Reset stale `credential.https://github.com.helper` ordering before running setup-git.
+            _ = try? await runner.run(
+                executablePath: gitPath,
+                arguments: ["config", "--global", "--unset-all", "credential.https://github.com.helper"]
+            )
+        }
+
+        let setupResult = try await runner.run(
+            executablePath: ghPath,
+            arguments: ["auth", "setup-git", "--hostname", "github.com"]
+        )
+        if setupResult.exitCode != 0 {
+            throw GitSwitchError.ghSwitchFailed(
+                gitUpdated: true,
+                detail: "Could not configure Git credential helper for github.com: \(bestErrorMessage(from: setupResult))"
+            )
+        }
+    }
 
     private func setGlobalGitConfig(gitPath: String, key: String, value: String) async throws {
         let baseArgs = value.hasPrefix("-")

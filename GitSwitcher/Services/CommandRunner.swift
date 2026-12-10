@@ -29,13 +29,19 @@ enum CommandRunnerError: LocalizedError, Equatable, Sendable {
 /// Abstraction for safe process execution (never via a shell), enabling deterministic unit testing.
 protocol CommandRunning: Sendable {
     func resolveExecutable(named name: String) -> String?
-    func run(executablePath: String, arguments: [String]) async throws -> CommandResult
+    func run(executablePath: String, arguments: [String], stdinText: String?) async throws -> CommandResult
     func runStreaming(
         executablePath: String,
         arguments: [String],
         environmentOverrides: [String: String?],
         onOutputChunk: @escaping @Sendable (String) -> Void
     ) async throws -> CommandResult
+}
+
+extension CommandRunning {
+    func run(executablePath: String, arguments: [String]) async throws -> CommandResult {
+        try await run(executablePath: executablePath, arguments: arguments, stdinText: nil)
+    }
 }
 
 /// Executes binaries directly via `Foundation.Process` with explicit argument arrays.
@@ -67,7 +73,7 @@ final class ProcessCommandRunner: CommandRunning, Sendable {
         return nil
     }
 
-    func run(executablePath: String, arguments: [String]) async throws -> CommandResult {
+    func run(executablePath: String, arguments: [String], stdinText: String? = nil) async throws -> CommandResult {
         try validateArguments(arguments)
 
         return try await withCheckedThrowingContinuation { continuation in
@@ -75,7 +81,21 @@ final class ProcessCommandRunner: CommandRunning, Sendable {
                 let process = Process()
                 process.executableURL = URL(fileURLWithPath: executablePath)
                 process.arguments = arguments
-                process.standardInput = FileHandle.nullDevice
+
+                let stdinPipe: Pipe?
+                if let stdinText, let inputData = stdinText.data(using: .utf8) {
+                    let pipe = Pipe()
+                    process.standardInput = pipe
+                    stdinPipe = pipe
+                    DispatchQueue.global(qos: .userInitiated).async {
+                        pipe.fileHandleForWriting.write(inputData)
+                        try? pipe.fileHandleForWriting.close()
+                    }
+                } else {
+                    process.standardInput = FileHandle.nullDevice
+                    stdinPipe = nil
+                }
+                _ = stdinPipe
                 process.environment = Self.buildEnvironment(overrides: [:])
 
                 let stdoutPipe = Pipe()

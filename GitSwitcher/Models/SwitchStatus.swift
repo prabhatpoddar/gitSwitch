@@ -6,6 +6,7 @@ struct SystemGitState: Equatable, Sendable {
     var gitUserEmail: String?
     var ghActiveUser: String?
     var ghAuthenticatedUsers: [String]
+    var gitCredentialUser: String?
     var gitPath: String?
     var ghPath: String?
     var gitVersion: String?
@@ -16,6 +17,7 @@ struct SystemGitState: Equatable, Sendable {
         gitUserEmail: nil,
         ghActiveUser: nil,
         ghAuthenticatedUsers: [],
+        gitCredentialUser: nil,
         gitPath: nil,
         ghPath: nil,
         gitVersion: nil,
@@ -24,6 +26,11 @@ struct SystemGitState: Equatable, Sendable {
 
     var isGitAvailable: Bool { gitPath != nil }
     var isGHAvailable: Bool { ghPath != nil }
+
+    var isGitCredentialMismatched: Bool {
+        guard let ghActiveUser, let gitCredentialUser else { return false }
+        return ghActiveUser.caseInsensitiveCompare(gitCredentialUser) != .orderedSame
+    }
 }
 
 /// Visual status banner shown in the menu-bar popover after actions.

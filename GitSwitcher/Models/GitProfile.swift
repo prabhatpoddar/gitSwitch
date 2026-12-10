@@ -71,7 +71,7 @@ struct GitProfile: Identifiable, Codable, Equatable, Hashable, Sendable {
         return nil
     }
 
-    /// Checks whether the profile matches the live Git and GitHub CLI system state.
+    /// Checks whether the profile matches the live Git, GitHub CLI, and Git HTTPS credential state.
     func matchesSystemState(_ state: SystemGitState) -> Bool {
         let candidate = trimmed()
         guard let currentName = state.gitUserName,
@@ -80,9 +80,17 @@ struct GitProfile: Identifiable, Codable, Equatable, Hashable, Sendable {
             return false
         }
 
+        let credentialMatches: Bool
+        if let credentialUser = state.gitCredentialUser {
+            credentialMatches = credentialUser.caseInsensitiveCompare(candidate.githubUsername) == .orderedSame
+        } else {
+            credentialMatches = true
+        }
+
         return currentName == candidate.gitUsername
             && currentEmail == candidate.gitEmail
             && currentGH.caseInsensitiveCompare(candidate.githubUsername) == .orderedSame
+            && credentialMatches
     }
 
     /// Checks whether only the global Git identity matches this profile (even if `gh` differs).
