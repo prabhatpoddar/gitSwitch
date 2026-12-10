@@ -1,5 +1,18 @@
+# Xcode / Swift build artifacts
 build/
 DerivedData/
+.swiftpm/
+*.xcresult
+
+# Xcode user-specific files
 *.xcuserstate
 xcuserdata/
+*.moved-aside
+
+# macOS & editors
 .DS_Store
+.AppleDouble
+.LSOverride
+*.swp
+*~
+.vscode/
