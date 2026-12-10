@@ -1,0 +1,96 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.0.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Determine release tag and version
+        id: meta
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          VERSION="${TAG#v}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "asset=GitSwitcher-${TAG}-arm64.zip" >> "$GITHUB_OUTPUT"
+
+      - name: Build Release app
+        run: |
+          xcodebuild -project GitSwitcher.xcodeproj \
+            -scheme GitSwitcher \
+            -configuration Release \
+            -derivedDataPath ./build \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=NO \
+            MARKETING_VERSION="${{ steps.meta.outputs.version }}" \
+            build
+
+      - name: Package zip archive and checksum
+        run: |
+          ASSET="${{ steps.meta.outputs.asset }}"
+          ditto -c -k --sequesterRsrc --keepParent \
+            build/Build/Products/Release/GitSwitcher.app \
+            "$ASSET"
+          SHA256="$(shasum -a 256 "$ASSET" | awk '{print $1}')"
+          echo "sha256=$SHA256" >> "$GITHUB_OUTPUT"
+          echo "$SHA256  $ASSET" > "${ASSET}.sha256"
+        id: package
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          ASSET="${{ steps.meta.outputs.asset }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            if gh release view "$TAG" --json assets --jq '.assets[].name' | grep -Fxq "$ASSET"; then
+              if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+                gh release upload "$TAG" "$ASSET" "${ASSET}.sha256" --clobber
+              else
+                echo "Asset $ASSET already exists on release $TAG; skipping overwrite to preserve checksum."
+                echo "skip_tap=true" >> "$GITHUB_ENV"
+              fi
+            else
+              gh release upload "$TAG" "$ASSET" "${ASSET}.sha256"
+            fi
+          else
+            gh release create "$TAG" "$ASSET" "${ASSET}.sha256" \
+              --title "GitSwitcher $TAG" \
+              --generate-notes
+          fi
+
+      - name: Update Homebrew Tap
+        if: ${{ secrets.HOMEBREW_TAP_TOKEN != '' && env.skip_tap != 'true' }}
+        env:
+          TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          SHA256: ${{ steps.package.outputs.sha256 }}
+        run: |
+          git clone "https://x-access-token:${TAP_TOKEN}@github.com/prabhatpoddar/homebrew-tap.git" homebrew-tap
+          cd homebrew-tap
+          sed -i '' -E "s/^  version \".*\"/  version \"${VERSION}\"/" Casks/gitswitch.rb
+          sed -i '' -E "s/^  sha256 \".*\"/  sha256 \"${SHA256}\"/" Casks/gitswitch.rb
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet; then
+            git add Casks/gitswitch.rb
+            git commit -m "chore(gitswitch): update to ${VERSION}"
+            git push
+          fi
