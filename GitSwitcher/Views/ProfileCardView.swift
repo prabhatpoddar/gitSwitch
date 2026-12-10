@@ -67,13 +67,18 @@ struct ProfileCardView: View {
                         .truncationMode(.middle)
 
                     HStack(spacing: 4) {
-                        Image(systemName: "person.badge.key")
-                            .font(.caption2)
-                            .foregroundStyle(.tertiary)
-                        Text("gh: \(profile.githubUsername)")
+                        Text(profile.provider.displayName)
+                            .font(.caption2.weight(.medium))
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 1)
+                            .background(providerBadgeColor.opacity(0.14), in: Capsule())
+                            .foregroundStyle(providerBadgeColor)
+
+                        Text(accountSubtitle)
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
+                            .truncationMode(.middle)
                     }
                 }
 
@@ -117,6 +122,24 @@ struct ProfileCardView: View {
                 .foregroundStyle(isHovered ? .primary : .tertiary)
                 .frame(width: 18, height: 18)
         }
+    }
+
+    private var providerBadgeColor: Color {
+        switch profile.provider {
+        case .github:
+            return .secondary
+        case .gitlab:
+            return .orange
+        case .bitbucket:
+            return .blue
+        }
+    }
+
+    private var accountSubtitle: String {
+        if profile.host != profile.provider.defaultHost {
+            return "\(profile.accountUsername) @ \(profile.host)"
+        }
+        return "\(profile.provider.shortLabel): \(profile.accountUsername)"
     }
 
     private var cardBackground: some View {

@@ -4,19 +4,19 @@
 ![Platform: macOS 14+](https://img.shields.io/badge/platform-macOS%2014%2B-lightgrey.svg)
 ![Swift 6](https://img.shields.io/badge/Swift-6.0-orange.svg)
 
-A lightweight, native macOS menu bar app built with Swift and SwiftUI for instantly switching between Personal, Company, and custom Git and GitHub CLI (`gh`) profiles.
+A lightweight, native macOS menu bar app built with Swift and SwiftUI for instantly switching between Personal, Company, and custom Git profiles across **GitHub**, **GitLab**, and **Bitbucket**.
 
 ## Features
 
 - **Menu Bar App (`MenuBarExtra`)**: Lives quietly in the macOS menu bar with a compact popover and no Dock icon (`LSUIElement`).
-- **One-Click Verified Switching**:
+- **Multi-Provider One-Click Verified Switching**:
   1. Updates global Git identity (`git config --global user.name` and `git config --global user.email`).
-  2. Switches GitHub CLI authentication (`gh auth switch --user USERNAME`).
-  3. Ensures `git` delegates `https://github.com` credentials to `gh` (`gh auth setup-git --hostname github.com`) instead of stale macOS Keychain entries.
-  4. Verifies `git` config, `gh auth status`, and `git credential fill` for `github.com` all match the selected profile.
-  5. Displays a verified status banner and sends a macOS notification.
+  2. **GitHub**: Switches GitHub CLI authentication (`gh auth switch`) and ensures `git` delegates `https://github.com` (or GitHub Enterprise) credentials to `gh` (`gh auth setup-git`).
+  3. **GitLab**: Switches GitLab CLI (`glab auth login --stdin`) using your Keychain PAT or verifies an active `glab` session, and updates `git credential` / `glab auth git-credential` for `gitlab.com` or self-hosted GitLab hosts.
+  4. **Bitbucket**: Updates `git credential` (`osxkeychain`) for `bitbucket.org` or self-hosted Bitbucket hosts using your Keychain API Token / App Password (or switches Git identity cleanly for SSH users).
+  5. Verifies `git` config, active CLI accounts, and `git credential fill` match the selected profile, then displays a verified status banner and sends a macOS notification.
 - **Browser OAuth Sign-In**:
-  - Click **Sign in with GitHub in Browser** to authenticate via GitHub's OAuth device flow (`gh auth login --web`), copy the one-time code, open `github.com/login/device`, and automatically populate your GitHub username, display name, verified primary email, and Keychain token.
+  - Click **Sign in with GitHub in Browser** (`gh auth login --web`) or **Sign in with GitLab in Browser** (`glab auth login --web`) to authenticate via browser OAuth and automatically populate your username, display name, email, and credentials.
 - **Profile Management & Settings**:
   - Create, edit, and delete multiple profiles (with quick **Personal** and **Company** presets or custom profiles).
   - Configure a default profile (with optional switch-on-launch).
@@ -32,11 +32,14 @@ A lightweight, native macOS menu bar app built with Swift and SwiftUI for instan
 - macOS 14.0 (Sonoma) or later
 - Apple Silicon (`arm64`)
 - Xcode 16+ (Swift 6 toolchain)
-- `git` and [GitHub CLI (`gh`)](https://cli.github.com/) installed and authenticated:
+- `git` installed
+- For GitHub profiles: [GitHub CLI (`gh`)](https://cli.github.com/) installed and authenticated:
   ```bash
   brew install gh
   gh auth login
   ```
+- For GitLab profiles: [GitLab CLI (`glab`)](https://gitlab.com/gitlab-org/cli) (`brew install glab`) and/or a GitLab Personal Access Token stored in GitSwitcher's macOS Keychain
+- For Bitbucket profiles: a Bitbucket API Token / App Password stored in GitSwitcher's macOS Keychain (optional if using SSH keys)
 
 ## Build & Run
 

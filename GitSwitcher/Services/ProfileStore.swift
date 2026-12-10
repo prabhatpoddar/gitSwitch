@@ -23,15 +23,21 @@ struct BrowserLoginTarget: Equatable, Sendable {
     var existingProfileID: UUID?
     var preferredName: String?
     var setAsDefault: Bool?
+    var provider: GitProvider
+    var host: String?
 
     init(
         existingProfileID: UUID? = nil,
         preferredName: String? = nil,
-        setAsDefault: Bool? = nil
+        setAsDefault: Bool? = nil,
+        provider: GitProvider = .github,
+        host: String? = nil
     ) {
         self.existingProfileID = existingProfileID
         self.preferredName = preferredName
         self.setAsDefault = setAsDefault
+        self.provider = provider
+        self.host = host
     }
 }
 
@@ -116,7 +122,7 @@ final class ProfileStore {
 
     func refreshSystemState() async {
         isRefreshing = true
-        let latest = await cliService.fetchSystemState()
+        let latest = await cliService.fetchSystemState(additionalHosts: profiles.map(\.host))
         systemState = latest
         isRefreshing = false
     }
@@ -129,13 +135,14 @@ final class ProfileStore {
         switchingProfileID = profile.id
         bannerState = .switching(profileName: profile.name)
 
-        let result = await cliService.switchProfile(profile)
+        let storedToken = try? keychain.readToken(for: profile.id)
+        let result = await cliService.switchProfile(profile, token: storedToken)
         switchingProfileID = nil
 
         switch result {
         case .success(let verifiedState):
             systemState = verifiedState
-            let message = "Switched to \(profile.name) (\(profile.githubUsername))"
+            let message = "Switched to \(profile.name) (\(profile.accountUsername))"
             bannerState = .success(message: message)
             notifications.post(
                 title: "GitSwitcher",
@@ -144,8 +151,8 @@ final class ProfileStore {
             )
 
         case .failure(let error):
-            // Refresh live state so UI reflects actual `git` and `gh` state even on partial failure.
-            systemState = await cliService.fetchSystemState()
+            // Refresh live state so UI reflects actual `git` and provider CLI state even on partial failure.
+            systemState = await cliService.fetchSystemState(additionalHosts: profiles.map(\.host))
             let detail = error.errorDescription ?? "Unknown error."
             bannerState = .error(
                 title: error.title,
@@ -176,27 +183,33 @@ final class ProfileStore {
     }
 
     /// Starts browser OAuth sign-in in the background (surviving popover dismissal).
-    /// Once authorized, automatically saves/updates the profile, stores the Keychain token,
-    /// and syncs global Git + GitHub CLI configuration.
+    /// Once authorized, automatically saves/updates the profile, stores any Keychain token,
+    /// and syncs global Git + provider CLI configuration.
     func beginBrowserLogin(
         target: BrowserLoginTarget = BrowserLoginTarget(),
         onSaved: (@MainActor (GitProfile) -> Void)? = nil
     ) {
         browserLoginTask?.cancel()
-        browserLoginPhase = .starting
+        browserLoginPhase = .starting(provider: target.provider)
         didOpenBrowserForCurrentLogin = false
 
         browserLoginTask = Task { [weak self] in
             guard let self else { return }
 
             let result = await self.cliService.loginWithBrowser(
+                provider: target.provider,
+                host: target.host,
                 onPrompt: { [weak self] code, url in
                     Task { @MainActor [weak self] in
                         guard let self else { return }
                         if let code {
                             self.copyText(code)
                         }
-                        self.browserLoginPhase = .waitingForAuthorization(code: code, verificationURL: url)
+                        self.browserLoginPhase = .waitingForAuthorization(
+                            provider: target.provider,
+                            code: code,
+                            verificationURL: url
+                        )
                         if !self.didOpenBrowserForCurrentLogin {
                             self.didOpenBrowserForCurrentLogin = true
                             self.openURL(url)
@@ -205,7 +218,7 @@ final class ProfileStore {
                 },
                 onFetchingProfile: { [weak self] in
                     Task { @MainActor [weak self] in
-                        self?.browserLoginPhase = .fetchingProfileDetails
+                        self?.browserLoginPhase = .fetchingProfileDetails(provider: target.provider)
                     }
                 }
             )
@@ -257,7 +270,9 @@ final class ProfileStore {
                 return profiles.first { $0.id == existingID }
             }
             return profiles.first {
-                $0.githubUsername.caseInsensitiveCompare(account.githubUsername) == .orderedSame
+                $0.provider == account.provider
+                    && $0.host.caseInsensitiveCompare(account.host) == .orderedSame
+                    && $0.accountUsername.caseInsensitiveCompare(account.accountUsername) == .orderedSame
             }
         }()
 
@@ -268,19 +283,21 @@ final class ProfileStore {
         } else if let existing {
             resolvedName = existing.name
         } else {
-            resolvedName = suggestedProfileName(for: account.githubUsername)
+            resolvedName = suggestedProfileName(for: account.accountUsername)
         }
 
         let resolvedEmail = account.gitEmail.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            ? (existing?.gitEmail ?? "\(account.githubUsername)@users.noreply.github.com")
+            ? (existing?.gitEmail ?? "\(account.accountUsername)@users.noreply.\(account.host)")
             : account.gitEmail
 
         let profile = GitProfile(
             id: existing?.id ?? UUID(),
             name: resolvedName,
+            provider: account.provider,
+            host: account.host,
             gitUsername: account.gitUsername,
             gitEmail: resolvedEmail,
-            githubUsername: account.githubUsername,
+            accountUsername: account.accountUsername,
             createdAt: existing?.createdAt ?? Date(),
             updatedAt: Date()
         )

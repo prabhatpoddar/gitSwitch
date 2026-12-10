@@ -12,14 +12,14 @@ struct BrowserLoginStatusView: View {
         case .idle:
             EmptyView()
 
-        case .starting:
+        case .starting(let provider):
             HStack(spacing: 10) {
                 ProgressView()
                     .controlSize(.small)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Starting GitHub browser login…")
+                    Text("Starting \(provider.displayName) browser login…")
                         .font(.subheadline.weight(.medium))
-                    Text("Requesting one-time device code from GitHub.")
+                    Text("Requesting browser authorization from \(provider.displayName).")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -33,12 +33,12 @@ struct BrowserLoginStatusView: View {
                     .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
             )
 
-        case .waitingForAuthorization(let code, let verificationURL):
+        case .waitingForAuthorization(let provider, let code, let verificationURL):
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 8) {
                     ProgressView()
                         .controlSize(.small)
-                    Text("Complete sign-in in your browser")
+                    Text("Complete \(provider.displayName) sign-in in your browser")
                         .font(.subheadline.weight(.semibold))
                 }
 
@@ -65,6 +65,11 @@ struct BrowserLoginStatusView: View {
                     )
 
                     Text("The one-time code is copied to your clipboard. Authorize in your browser—GitSwitcher will finish automatically in the background.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    Text("Approve the authorization request in your browser—GitSwitcher will finish automatically once complete.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -104,11 +109,11 @@ struct BrowserLoginStatusView: View {
                     .strokeBorder(Color.accentColor.opacity(0.25), lineWidth: 1)
             )
 
-        case .fetchingProfileDetails:
+        case .fetchingProfileDetails(let provider):
             HStack(spacing: 10) {
                 ProgressView()
                     .controlSize(.small)
-                Text("Authorized! Loading GitHub username and email…")
+                Text("Authorized! Loading \(provider.displayName) username and email…")
                     .font(.subheadline)
             }
             .padding(12)
@@ -120,7 +125,7 @@ struct BrowserLoginStatusView: View {
                 Image(systemName: "checkmark.circle.fill")
                     .foregroundStyle(.green)
                     .font(.caption)
-                Text("Signed in as \(account.githubUsername) and synced.")
+                Text("Signed in as \(account.accountUsername) (\(account.provider.displayName)) and synced.")
                     .font(.caption)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer()
@@ -170,11 +175,11 @@ struct BrowserLoginStatusView: View {
     }
 }
 
-/// Form used to create or edit a Git profile, supporting one-click GitHub browser sign-in
-/// as well as manual configuration and macOS Keychain token storage.
+/// Form used to create or edit a Git profile for GitHub, GitLab, or Bitbucket,
+/// supporting browser OAuth sign-in (GitHub & GitLab) as well as manual configuration and macOS Keychain credentials.
 struct ProfileEditorView: View {
     enum Mode: Equatable {
-        case create(presetName: String?, autoStartBrowserLogin: Bool = false)
+        case create(presetName: String?, provider: GitProvider = .github, autoStartBrowserLogin: Bool = false)
         case edit(GitProfile)
     }
 
@@ -185,9 +190,11 @@ struct ProfileEditorView: View {
     let onSaved: (GitProfile) -> Void
 
     @State private var name: String = ""
+    @State private var provider: GitProvider = .github
+    @State private var host: String = GitProvider.github.defaultHost
     @State private var gitUsername: String = ""
     @State private var gitEmail: String = ""
-    @State private var githubUsername: String = ""
+    @State private var accountUsername: String = ""
     @State private var tokenInput: String = ""
     @State private var clearExistingToken: Bool = false
     @State private var setAsDefault: Bool = false
@@ -230,6 +237,10 @@ struct ProfileEditorView: View {
                         .controlSize(.small)
                     }
                 }
+            }
+
+            if !isBrowserLoginInProgress {
+                providerPickerSection
             }
 
             browserLoginSection
@@ -283,34 +294,59 @@ struct ProfileEditorView: View {
         .onChange(of: mode) { _, _ in
             handleAppear()
         }
+        .onChange(of: provider) { oldProvider, newProvider in
+            let trimmedHost = host.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            if trimmedHost.isEmpty || trimmedHost == oldProvider.defaultHost {
+                host = newProvider.defaultHost
+            }
+            errorMessage = nil
+        }
+    }
+
+    private var providerPickerSection: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Provider")
+                .font(.caption.weight(.medium))
+                .foregroundStyle(.secondary)
+
+            Picker("Provider", selection: $provider) {
+                ForEach(GitProvider.allCases) { item in
+                    Text(item.displayName).tag(item)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+        }
     }
 
     @ViewBuilder
     private var browserLoginSection: some View {
         if case .idle = store.browserLoginPhase {
-            VStack(alignment: .leading, spacing: 6) {
-                Button {
-                    startBrowserLogin()
-                } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: "globe")
-                        Text(existingProfile == nil ? "Sign in with GitHub in Browser" : "Re-authenticate with Browser")
-                            .fontWeight(.medium)
+            if provider.supportsBrowserLogin {
+                VStack(alignment: .leading, spacing: 6) {
+                    Button {
+                        startBrowserLogin()
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "globe")
+                            Text(existingProfile == nil ? provider.browserSignInTitle : "Re-authenticate with Browser")
+                                .fontWeight(.medium)
+                        }
+                        .frame(maxWidth: .infinity)
                     }
-                    .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(compact ? .regular : .large)
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(compact ? .regular : .large)
 
-                if existingProfile == nil {
-                    HStack {
-                        VStack { Divider() }
-                        Text("or enter details manually")
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                        VStack { Divider() }
+                    if existingProfile == nil {
+                        HStack {
+                            VStack { Divider() }
+                            Text("or enter details manually")
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                            VStack { Divider() }
+                        }
+                        .padding(.top, 2)
                     }
-                    .padding(.top, 2)
                 }
             }
         } else {
@@ -321,13 +357,14 @@ struct ProfileEditorView: View {
     private var manualFieldsSection: some View {
         VStack(alignment: .leading, spacing: compact ? 8 : 10) {
             labeledField("Profile Name", placeholder: "Personal or Company", text: $name)
+            labeledField("Host", placeholder: provider.defaultHost, text: $host)
             labeledField("Git Username (user.name)", placeholder: "Jane Doe", text: $gitUsername)
             labeledField("Git Email (user.email)", placeholder: "jane@example.com", text: $gitEmail)
-            labeledField("GitHub Username", placeholder: "janedoe", text: $githubUsername)
+            labeledField(provider.usernameFieldLabel, placeholder: provider.usernamePlaceholder, text: $accountUsername)
 
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
-                    Text("GitHub Token (Optional)")
+                    Text(provider.tokenFieldLabel)
                         .font(.caption.weight(.medium))
                         .foregroundStyle(.secondary)
                     Spacer()
@@ -349,10 +386,17 @@ struct ProfileEditorView: View {
                 }
 
                 SecureField(
-                    hasStoredKeychainToken ? "Credential ready in macOS Keychain" : "Stored in macOS Keychain (never plain text)",
+                    hasStoredKeychainToken ? "Credential ready in macOS Keychain" : provider.tokenPlaceholder,
                     text: $tokenInput
                 )
                 .textFieldStyle(.roundedBorder)
+
+                if let helpText = provider.tokenHelpText {
+                    Text(helpText)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
 
             Toggle("Set as default profile", isOn: $setAsDefault)
@@ -379,7 +423,10 @@ struct ProfileEditorView: View {
     private func handleAppear() {
         store.clearFinishedBrowserLoginState()
         populateInitialValues()
-        if case .create(_, let autoStart) = mode, autoStart, !store.isBrowserLoginActive {
+        if case .create(_, let selectedProvider, let autoStart) = mode,
+           autoStart,
+           selectedProvider.supportsBrowserLogin,
+           !store.isBrowserLoginActive {
             startBrowserLogin()
         }
     }
@@ -390,17 +437,21 @@ struct ProfileEditorView: View {
         clearExistingToken = false
 
         switch mode {
-        case .create(let presetName, _):
+        case .create(let presetName, let presetProvider, _):
             name = presetName ?? ""
+            provider = presetProvider
+            host = presetProvider.defaultHost
             gitUsername = ""
             gitEmail = ""
-            githubUsername = ""
+            accountUsername = ""
             setAsDefault = store.profiles.isEmpty
         case .edit(let profile):
             name = profile.name
+            provider = profile.provider
+            host = profile.host
             gitUsername = profile.gitUsername
             gitEmail = profile.gitEmail
-            githubUsername = profile.githubUsername
+            accountUsername = profile.accountUsername
             setAsDefault = (store.defaultProfileID == profile.id)
         }
     }
@@ -410,7 +461,9 @@ struct ProfileEditorView: View {
         let target = BrowserLoginTarget(
             existingProfileID: existingProfile?.id,
             preferredName: name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : name,
-            setAsDefault: setAsDefault
+            setAsDefault: setAsDefault,
+            provider: provider,
+            host: host
         )
         store.beginBrowserLogin(target: target) { savedProfile in
             onSaved(savedProfile)
@@ -425,9 +478,11 @@ struct ProfileEditorView: View {
         let profile = GitProfile(
             id: targetID,
             name: name,
+            provider: provider,
+            host: host,
             gitUsername: gitUsername,
             gitEmail: gitEmail,
-            githubUsername: githubUsername,
+            accountUsername: accountUsername,
             createdAt: createdDate,
             updatedAt: Date()
         )

@@ -72,7 +72,7 @@ private struct ProfilesSettingsTab: View {
                                             .foregroundStyle(.yellow)
                                     }
                                 }
-                                Text(profile.githubUsername)
+                                Text("\(profile.provider.displayName) · \(profile.accountUsername)")
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                                     .lineLimit(1)
@@ -97,7 +97,24 @@ private struct ProfilesSettingsTab: View {
                 Menu {
                     Button("Sign in with GitHub in Browser…") {
                         selectedProfileID = nil
-                        editorMode = .create(presetName: nil, autoStartBrowserLogin: true)
+                        editorMode = .create(presetName: nil, provider: .github, autoStartBrowserLogin: true)
+                    }
+                    Button("Sign in with GitLab in Browser…") {
+                        selectedProfileID = nil
+                        editorMode = .create(presetName: nil, provider: .gitlab, autoStartBrowserLogin: true)
+                    }
+                    Divider()
+                    Button("GitHub Profile") {
+                        selectedProfileID = nil
+                        editorMode = .create(presetName: nil, provider: .github)
+                    }
+                    Button("GitLab Profile") {
+                        selectedProfileID = nil
+                        editorMode = .create(presetName: nil, provider: .gitlab)
+                    }
+                    Button("Bitbucket Profile") {
+                        selectedProfileID = nil
+                        editorMode = .create(presetName: nil, provider: .bitbucket)
                     }
                     Divider()
                     Button("Personal Account") {
@@ -107,11 +124,6 @@ private struct ProfilesSettingsTab: View {
                     Button("Company Account") {
                         selectedProfileID = nil
                         editorMode = .create(presetName: "Company")
-                    }
-                    Divider()
-                    Button("Custom Profile…") {
-                        selectedProfileID = nil
-                        editorMode = .create(presetName: nil)
                     }
                 } label: {
                     Image(systemName: "plus")
@@ -214,13 +226,24 @@ private struct ProfilesSettingsTab: View {
 
                 Spacer()
 
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text("GitHub CLI (gh)")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                    Text(store.systemState.ghActiveUser ?? (store.systemState.isGHAvailable ? "Not signed in" : "Not installed"))
-                        .font(.caption)
-                        .foregroundStyle(store.systemState.ghActiveUser == nil ? .orange : .primary)
+                HStack(spacing: 16) {
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text("GitHub CLI (gh)")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                        Text(store.systemState.ghActiveUser ?? (store.systemState.isGHAvailable ? "Not signed in" : "Not installed"))
+                            .font(.caption)
+                            .foregroundStyle(store.systemState.ghActiveUser == nil ? .orange : .primary)
+                    }
+
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text("GitLab CLI (glab)")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                        Text(store.systemState.glabActiveUser ?? (store.systemState.isGLabAvailable ? "Not signed in" : "Not installed"))
+                            .font(.caption)
+                            .foregroundStyle(store.systemState.glabActiveUser == nil ? .secondary : .primary)
+                    }
                 }
             }
         }
@@ -276,6 +299,14 @@ private struct ProfilesSettingsTab: View {
 
             Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 8) {
                 GridRow {
+                    Text("Provider")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Text("\(profile.provider.displayName) (\(profile.host))")
+                        .font(.body)
+                        .textSelection(.enabled)
+                }
+                GridRow {
                     Text("Git Username")
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -292,10 +323,10 @@ private struct ProfilesSettingsTab: View {
                         .textSelection(.enabled)
                 }
                 GridRow {
-                    Text("GitHub Username")
+                    Text(profile.provider.usernameFieldLabel)
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                    Text(profile.githubUsername)
+                    Text(profile.accountUsername)
                         .font(.body)
                         .textSelection(.enabled)
                 }
@@ -308,7 +339,7 @@ private struct ProfilesSettingsTab: View {
                             .font(.caption)
                             .foregroundStyle(.green)
                     } else {
-                        Text("None stored (uses gh keyring)")
+                        Text(noTokenDescription(for: profile.provider))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -350,28 +381,39 @@ private struct ProfilesSettingsTab: View {
         )
     }
 
+    private func noTokenDescription(for provider: GitProvider) -> String {
+        switch provider {
+        case .github:
+            return "None stored (uses gh keyring)"
+        case .gitlab:
+            return "None stored (uses glab CLI)"
+        case .bitbucket:
+            return "None stored (uses SSH or existing Git credential)"
+        }
+    }
+
     private var emptyDetailState: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Create Your Account Profiles")
                 .font(.headline)
-            Text("Sign in with GitHub in your browser to automatically fetch your username, email, and credentials, or configure a profile manually.")
+            Text("Sign in with GitHub or GitLab in your browser, or configure a GitHub, GitLab, or Bitbucket profile manually.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
 
             HStack(spacing: 10) {
                 Button {
-                    editorMode = .create(presetName: "Personal", autoStartBrowserLogin: true)
+                    editorMode = .create(presetName: "Personal", provider: .github, autoStartBrowserLogin: true)
                 } label: {
-                    Label("Sign in with GitHub in Browser", systemImage: "globe")
+                    Label("Sign in with GitHub", systemImage: "globe")
                 }
                 .buttonStyle(.borderedProminent)
 
-                Button("Add Personal") {
-                    editorMode = .create(presetName: "Personal")
+                Button("Add GitLab") {
+                    editorMode = .create(presetName: nil, provider: .gitlab)
                 }
 
-                Button("Add Company") {
-                    editorMode = .create(presetName: "Company")
+                Button("Add Bitbucket") {
+                    editorMode = .create(presetName: nil, provider: .bitbucket)
                 }
             }
         }
@@ -394,7 +436,7 @@ private struct GeneralSettingsTab: View {
                 Picker("Default Account", selection: $store.defaultProfileID) {
                     Text("None").tag(Optional<UUID>.none)
                     ForEach(store.profiles) { profile in
-                        Text("\(profile.name) (\(profile.githubUsername))")
+                        Text("\(profile.name) (\(profile.provider.displayName): \(profile.accountUsername))")
                             .tag(Optional(profile.id))
                     }
                 }
@@ -459,13 +501,62 @@ private struct GeneralSettingsTab: View {
                     }
                 }
 
+                LabeledContent("GitLab CLI (glab)") {
+                    Text(store.systemState.glabPath ?? "Not found (install with: brew install glab)")
+                        .font(.caption)
+                        .foregroundStyle(store.systemState.isGLabAvailable ? Color.primary : Color.secondary)
+                }
+
+                if let glabVersion = store.systemState.glabVersion {
+                    LabeledContent("glab Version") {
+                        Text(glabVersion)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+
+                LabeledContent("Authenticated glab Accounts") {
+                    if store.systemState.glabAuthenticatedUsers.isEmpty {
+                        Text("None detected")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    } else {
+                        Text(store.systemState.glabAuthenticatedUsers.joined(separator: ", "))
+                            .font(.caption)
+                    }
+                }
+
+                LabeledContent("Git HTTPS Credential (gitlab.com)") {
+                    if let credUser = store.systemState.gitCredentialUser(forHost: GitProvider.gitlab.defaultHost) {
+                        Text(credUser)
+                            .font(.caption)
+                            .foregroundStyle(.green)
+                    } else {
+                        Text("Not resolved")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+
+                LabeledContent("Git HTTPS Credential (bitbucket.org)") {
+                    if let credUser = store.systemState.gitCredentialUser(forHost: GitProvider.bitbucket.defaultHost) {
+                        Text(credUser)
+                            .font(.caption)
+                            .foregroundStyle(.green)
+                    } else {
+                        Text("Not resolved")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+
                 Button("Re-check Environment") {
                     Task { await store.refreshSystemState() }
                 }
             }
 
             Section("Security") {
-                Text("Profile names, Git identities, and GitHub usernames are stored locally in Application Support. Optional tokens are stored exclusively in the macOS Keychain—never in plain text. GitSwitcher never overwrites ~/.ssh or deletes existing CLI credentials.")
+                Text("Profile names, Git identities, and provider usernames (GitHub, GitLab, Bitbucket) are stored locally in Application Support. Optional tokens and app passwords are stored exclusively in the macOS Keychain—never in plain text. GitSwitcher never overwrites ~/.ssh or deletes existing CLI credentials.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

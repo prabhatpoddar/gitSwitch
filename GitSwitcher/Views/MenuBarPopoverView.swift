@@ -69,7 +69,7 @@ struct MenuBarPopoverView: View {
             }
             .buttonStyle(.borderless)
             .disabled(store.isRefreshing)
-            .help("Refresh Git and GitHub CLI status")
+            .help("Refresh Git and provider CLI status")
 
             Button {
                 openSettingsWindow()
@@ -88,7 +88,9 @@ struct MenuBarPopoverView: View {
                 return ("Synced", .green)
             } else if store.gitMatchedProfile != nil {
                 return ("Git Only", .orange)
-            } else if store.systemState.gitUserName != nil || store.systemState.ghActiveUser != nil {
+            } else if store.systemState.gitUserName != nil
+                        || store.systemState.ghActiveUser != nil
+                        || store.systemState.glabActiveUser != nil {
                 return ("Custom", .secondary)
             } else {
                 return ("Unset", .secondary)
@@ -152,12 +154,31 @@ struct MenuBarPopoverView: View {
                     .foregroundStyle(.secondary)
                     .frame(width: 14)
 
-                if !store.systemState.isGHAvailable {
-                    Text("GitHub CLI (gh) not found")
+                if let active = store.activeProfile {
+                    Text("\(active.provider.displayName) (\(active.host)): \(active.accountUsername)")
                         .font(.caption)
-                        .foregroundStyle(.orange)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                } else if !store.systemState.isGHAvailable {
+                    if let glabUser = store.systemState.glabActiveUser {
+                        Text("glab active: \(glabUser)")
+                            .font(.caption)
+                            .lineLimit(1)
+                    } else if let bbUser = store.systemState.gitCredentialUser(forHost: GitProvider.bitbucket.defaultHost) {
+                        Text("bitbucket.org: \(bbUser)")
+                            .font(.caption)
+                            .lineLimit(1)
+                    } else {
+                        Text("GitHub CLI (gh) not found")
+                            .font(.caption)
+                            .foregroundStyle(.orange)
+                    }
                 } else if let ghUser = store.systemState.ghActiveUser {
                     Text("gh active: \(ghUser)")
+                        .font(.caption)
+                        .lineLimit(1)
+                } else if let glabUser = store.systemState.glabActiveUser {
+                    Text("glab active: \(glabUser)")
                         .font(.caption)
                         .lineLimit(1)
                 } else {
@@ -167,17 +188,31 @@ struct MenuBarPopoverView: View {
                 }
             }
 
-            if store.systemState.isGitCredentialMismatched,
-               let credUser = store.systemState.gitCredentialUser {
-                HStack(spacing: 6) {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .font(.caption2)
-                        .foregroundStyle(.orange)
-                        .frame(width: 14)
-                    Text("Git HTTPS credential is cached as '\(credUser)'. Click a profile to sync.")
-                        .font(.caption2)
-                        .foregroundStyle(.orange)
-                        .fixedSize(horizontal: false, vertical: true)
+            if store.systemState.isGitCredentialMismatched {
+                let mismatchDetail: String? = {
+                    if let ghUser = store.systemState.ghActiveUser,
+                       let credUser = store.systemState.gitCredentialUser,
+                       ghUser.caseInsensitiveCompare(credUser) != .orderedSame {
+                        return "Git HTTPS credential for github.com is cached as '\(credUser)'. Click a profile to sync."
+                    }
+                    if let glabUser = store.systemState.glabActiveUser,
+                       let credUser = store.systemState.gitCredentialUser(forHost: GitProvider.gitlab.defaultHost),
+                       glabUser.caseInsensitiveCompare(credUser) != .orderedSame {
+                        return "Git HTTPS credential for gitlab.com is cached as '\(credUser)'. Click a profile to sync."
+                    }
+                    return nil
+                }()
+                if let mismatchDetail {
+                    HStack(spacing: 6) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .font(.caption2)
+                            .foregroundStyle(.orange)
+                            .frame(width: 14)
+                        Text(mismatchDetail)
+                            .font(.caption2)
+                            .foregroundStyle(.orange)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             }
         }
@@ -196,13 +231,13 @@ struct MenuBarPopoverView: View {
             VStack(alignment: .leading, spacing: 9) {
                 Text("No account profiles yet")
                     .font(.subheadline.weight(.medium))
-                Text("Sign in with GitHub in your browser to auto-fill credentials, or add a profile manually.")
+                Text("Sign in with GitHub or GitLab in your browser, or add a GitHub, GitLab, or Bitbucket profile manually.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
 
                 Button {
-                    store.beginBrowserLogin()
+                    store.beginBrowserLogin(target: BrowserLoginTarget(provider: .github))
                 } label: {
                     Label("Sign in with GitHub in Browser", systemImage: "globe")
                         .frame(maxWidth: .infinity)
@@ -211,14 +246,19 @@ struct MenuBarPopoverView: View {
                 .controlSize(.small)
                 .disabled(store.isBrowserLoginActive)
 
-                HStack(spacing: 8) {
-                    Button("+ Personal") {
-                        editorMode = .create(presetName: "Personal")
+                HStack(spacing: 6) {
+                    Button("+ GitHub") {
+                        editorMode = .create(presetName: nil, provider: .github)
                     }
                     .controlSize(.small)
 
-                    Button("+ Company") {
-                        editorMode = .create(presetName: "Company")
+                    Button("+ GitLab") {
+                        editorMode = .create(presetName: nil, provider: .gitlab)
+                    }
+                    .controlSize(.small)
+
+                    Button("+ Bitbucket") {
+                        editorMode = .create(presetName: nil, provider: .bitbucket)
                     }
                     .controlSize(.small)
                 }
@@ -362,13 +402,19 @@ struct MenuBarPopoverView: View {
 
     private var footerView: some View {
         HStack(spacing: 10) {
-            Button {
-                store.beginBrowserLogin()
+            Menu {
+                Button("GitHub (Browser)") {
+                    store.beginBrowserLogin(target: BrowserLoginTarget(provider: .github))
+                }
+                Button("GitLab (Browser)") {
+                    store.beginBrowserLogin(target: BrowserLoginTarget(provider: .gitlab))
+                }
             } label: {
                 Label("Browser Sign-In", systemImage: "globe")
                     .font(.caption)
             }
-            .buttonStyle(.borderless)
+            .menuStyle(.borderlessButton)
+            .fixedSize()
             .disabled(store.isBrowserLoginActive)
             .help("Sign in via browser and automatically create & activate profile")
 

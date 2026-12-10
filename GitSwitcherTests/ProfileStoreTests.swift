@@ -142,23 +142,22 @@ struct ProfileStoreTests {
         runner.streamedChunks = [
             "! One-time code (9876-WXYZ) copied to clipboard\nOpen this URL to continue in your web browser: https://github.com/login/device\n"
         ]
-        var currentGitName = ""
-        var currentGitEmail = ""
+        let gitState = OSAllocatedUnfairLock(initialState: (name: "", email: ""))
         runner.handler = { path, args in
             if path.hasSuffix("/git") {
                 if args.count == 4, args[0] == "config", args[1] == "--global", args[2] == "user.name" {
-                    currentGitName = args[3]
+                    gitState.withLock { $0.name = args[3] }
                     return CommandResult(exitCode: 0, stdout: "", stderr: "")
                 }
                 if args.count == 4, args[0] == "config", args[1] == "--global", args[2] == "user.email" {
-                    currentGitEmail = args[3]
+                    gitState.withLock { $0.email = args[3] }
                     return CommandResult(exitCode: 0, stdout: "", stderr: "")
                 }
                 if args == ["config", "--global", "--get", "user.name"] {
-                    return CommandResult(exitCode: 0, stdout: currentGitName + "\n", stderr: "")
+                    return CommandResult(exitCode: 0, stdout: gitState.withLock { $0.name } + "\n", stderr: "")
                 }
                 if args == ["config", "--global", "--get", "user.email"] {
-                    return CommandResult(exitCode: 0, stdout: currentGitEmail + "\n", stderr: "")
+                    return CommandResult(exitCode: 0, stdout: gitState.withLock { $0.email } + "\n", stderr: "")
                 }
             }
             if path.hasSuffix("/gh") {
@@ -223,5 +222,184 @@ struct ProfileStoreTests {
         #expect(try keychain.readToken(for: savedProfile!.id) == "gho_test_token")
         #expect(store.bannerState == .success(message: "Switched to Personal (octo-personal)"))
         #expect(store.suggestedProfileName(for: "other") == "Company")
+    }
+
+    @Test func legacyProfilesDecodeAsGitHubAndMultiProviderProfilesPersistWithoutTokens() throws {
+        let tempDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("GitSwitcherTests-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        let configURL = tempDir.appendingPathComponent("profiles.json")
+        let legacyID = UUID()
+        let legacyJSON = """
+        {
+          "applyDefaultOnLaunch": false,
+          "defaultProfileID": "\(legacyID.uuidString)",
+          "notificationsEnabled": true,
+          "profiles": [
+            {
+              "createdAt": 0,
+              "gitEmail": "legacy@example.com",
+              "gitUsername": "Legacy User",
+              "githubUsername": "legacy-gh",
+              "id": "\(legacyID.uuidString)",
+              "name": "Legacy",
+              "updatedAt": 0
+            }
+          ]
+        }
+        """
+        try legacyJSON.write(to: configURL, atomically: true, encoding: .utf8)
+
+        let keychain = MockKeychainStore()
+        let runner = MockCommandRunner()
+        let store = ProfileStore(
+            configURL: configURL,
+            cliService: GitCLIService(runner: runner),
+            keychain: keychain
+        )
+
+        #expect(store.profiles.count == 1)
+        #expect(store.profiles.first?.provider == .github)
+        #expect(store.profiles.first?.host == "github.com")
+        #expect(store.profiles.first?.accountUsername == "legacy-gh")
+
+        let gitlabProfile = GitProfile(
+            name: "Work GitLab",
+            provider: .gitlab,
+            host: "gitlab.company.com",
+            gitUsername: "Jane Doe",
+            gitEmail: "jane@company.com",
+            accountUsername: "jane.gl"
+        )
+        let bitbucketProfile = GitProfile(
+            name: "Client Bitbucket",
+            provider: .bitbucket,
+            gitUsername: "Jane Doe",
+            gitEmail: "jane@client.org",
+            accountUsername: "jane-bb"
+        )
+
+        let gitlabSecret = "glpat-secret-token-xyz"
+        let bitbucketSecret = "bb-app-password-secret-xyz"
+        try store.saveProfile(gitlabProfile, tokenUpdate: .set(gitlabSecret))
+        try store.saveProfile(bitbucketProfile, tokenUpdate: .set(bitbucketSecret))
+
+        let diskJSON = try String(contentsOf: configURL, encoding: .utf8)
+        #expect(!diskJSON.contains(gitlabSecret))
+        #expect(!diskJSON.contains(bitbucketSecret))
+        #expect(diskJSON.contains("gitlab.company.com"))
+        #expect(diskJSON.contains("bitbucket.org"))
+
+        let reloaded = ProfileStore(
+            configURL: configURL,
+            cliService: GitCLIService(runner: runner),
+            keychain: keychain
+        )
+        #expect(reloaded.profiles.count == 3)
+        #expect(reloaded.profiles.first { $0.id == gitlabProfile.id }?.provider == .gitlab)
+        #expect(reloaded.profiles.first { $0.id == bitbucketProfile.id }?.provider == .bitbucket)
+        #expect(try keychain.readToken(for: gitlabProfile.id) == gitlabSecret)
+        #expect(try keychain.readToken(for: bitbucketProfile.id) == bitbucketSecret)
+    }
+
+    @Test func switchingBitbucketAndGitLabReadsKeychainTokenAndActivatesProfile() async throws {
+        let tempDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("GitSwitcherTests-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        let configURL = tempDir.appendingPathComponent("profiles.json")
+        let keychain = MockKeychainStore()
+        let runner = MockCommandRunner()
+
+        struct State {
+            var currentGitName = ""
+            var currentGitEmail = ""
+            var credsByHost: [String: String] = [:]
+        }
+        let state = OSAllocatedUnfairLock(initialState: State())
+
+        runner.handlerWithStdin = { path, args, stdinText in
+            state.withLock { s in
+                if path.hasSuffix("/git") {
+                    if args.count == 4, args[0] == "config", args[1] == "--global", args[2] == "user.name" {
+                        s.currentGitName = args[3]
+                        return CommandResult(exitCode: 0, stdout: "", stderr: "")
+                    }
+                    if args.count == 4, args[0] == "config", args[1] == "--global", args[2] == "user.email" {
+                        s.currentGitEmail = args[3]
+                        return CommandResult(exitCode: 0, stdout: "", stderr: "")
+                    }
+                    if args == ["config", "--global", "--get", "user.name"] {
+                        return CommandResult(exitCode: 0, stdout: s.currentGitName + "\n", stderr: "")
+                    }
+                    if args == ["config", "--global", "--get", "user.email"] {
+                        return CommandResult(exitCode: 0, stdout: s.currentGitEmail + "\n", stderr: "")
+                    }
+                    if args == ["config", "--get-all", "credential.helper"] {
+                        return CommandResult(exitCode: 0, stdout: "osxkeychain\n", stderr: "")
+                    }
+                    if args == ["credential", "reject"] {
+                        if let stdinText, let hostLine = stdinText.components(separatedBy: .newlines).first(where: { $0.hasPrefix("host=") }) {
+                            let host = String(hostLine.dropFirst("host=".count))
+                            s.credsByHost.removeValue(forKey: host)
+                        }
+                        return CommandResult(exitCode: 0, stdout: "", stderr: "")
+                    }
+                    if args == ["credential", "approve"] {
+                        let lines = (stdinText ?? "").components(separatedBy: .newlines)
+                        let host = lines.first(where: { $0.hasPrefix("host=") }).map { String($0.dropFirst(5)) }
+                        let user = lines.first(where: { $0.hasPrefix("username=") }).map { String($0.dropFirst(9)) }
+                        if let host, let user {
+                            s.credsByHost[host] = user
+                        }
+                        return CommandResult(exitCode: 0, stdout: "", stderr: "")
+                    }
+                    if args == ["credential", "fill"] {
+                        let lines = (stdinText ?? "").components(separatedBy: .newlines)
+                        let host = lines.first(where: { $0.hasPrefix("host=") }).map { String($0.dropFirst(5)) } ?? ""
+                        if let user = s.credsByHost[host] {
+                            return CommandResult(exitCode: 0, stdout: "protocol=https\nhost=\(host)\nusername=\(user)\n", stderr: "")
+                        }
+                        return CommandResult(exitCode: 1, stdout: "", stderr: "")
+                    }
+                }
+                return CommandResult(exitCode: 0, stdout: "", stderr: "")
+            }
+        }
+
+        let store = ProfileStore(
+            configURL: configURL,
+            cliService: GitCLIService(runner: runner),
+            keychain: keychain
+        )
+
+        let gitlabProfile = GitProfile(
+            name: "GitLab Personal",
+            provider: .gitlab,
+            gitUsername: "Jane Doe",
+            gitEmail: "jane@gitlab.dev",
+            accountUsername: "jane-gl"
+        )
+        let bitbucketProfile = GitProfile(
+            name: "Bitbucket Work",
+            provider: .bitbucket,
+            gitUsername: "Jane Doe",
+            gitEmail: "jane@bitbucket.work",
+            accountUsername: "jane-bb"
+        )
+
+        try store.saveProfile(gitlabProfile, tokenUpdate: .set("glpat-123"))
+        try store.saveProfile(bitbucketProfile, tokenUpdate: .set("bb-token-456"))
+
+        await store.switchToProfile(gitlabProfile)
+        #expect(store.activeProfile?.id == gitlabProfile.id)
+        #expect(store.bannerState == .success(message: "Switched to GitLab Personal (jane-gl)"))
+
+        await store.switchToProfile(bitbucketProfile)
+        #expect(store.activeProfile?.id == bitbucketProfile.id)
+        #expect(store.bannerState == .success(message: "Switched to Bitbucket Work (jane-bb)"))
     }
 }
