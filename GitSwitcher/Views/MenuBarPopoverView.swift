@@ -3,33 +3,74 @@ import SwiftUI
 
 /// Compact menu-bar popup shown when clicking the GitSwitcher icon.
 struct MenuBarPopoverView: View {
+    private enum PopoverDestination: Equatable {
+        case chooseProvider
+        case editor(ProfileEditorView.Mode)
+    }
+
     let store: ProfileStore
 
     @Environment(\.openSettings) private var openSettings
-    @State private var editorMode: ProfileEditorView.Mode?
+    @State private var destination: PopoverDestination?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            if let mode = editorMode {
-                ProfileEditorView(
-                    store: store,
-                    mode: mode,
-                    compact: true,
-                    onCancel: {
-                        editorMode = nil
-                    },
-                    onSaved: { _ in
-                        editorMode = nil
-                    }
-                )
-            } else {
+        VStack(alignment: .leading, spacing: 14) {
+            switch destination {
+            case .chooseProvider:
+                providerChooserView
+            case .editor(let mode):
+                ScrollView {
+                    ProfileEditorView(
+                        store: store,
+                        mode: mode,
+                        compact: true,
+                        onCancel: {
+                            destination = nil
+                        },
+                        onSaved: { _ in
+                            destination = nil
+                        }
+                    )
+                }
+                .frame(maxHeight: 520)
+            case nil:
                 mainPopoverContent
             }
         }
-        .padding(14)
-        .frame(width: 336)
+        .padding(16)
+        .frame(width: 392)
         .task {
             await store.refreshSystemState()
+        }
+    }
+
+    private var providerChooserView: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Add Account")
+                        .font(.headline)
+                    Text("Choose a provider to continue")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
+                Spacer()
+
+                Button("Cancel") {
+                    destination = nil
+                }
+                .buttonStyle(.borderless)
+                .font(.caption)
+            }
+
+            HStack(spacing: 10) {
+                ForEach(GitProvider.allCases) { provider in
+                    ProviderTileButton(provider: provider) {
+                        destination = .editor(.create(presetName: nil, provider: provider))
+                    }
+                }
+            }
         }
     }
 
@@ -216,7 +257,7 @@ struct MenuBarPopoverView: View {
                 }
             }
         }
-        .padding(10)
+        .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color(nsColor: .controlBackgroundColor).opacity(0.7), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .overlay(
@@ -228,42 +269,23 @@ struct MenuBarPopoverView: View {
     @ViewBuilder
     private var profilesSection: some View {
         if store.profiles.isEmpty {
-            VStack(alignment: .leading, spacing: 9) {
+            VStack(alignment: .leading, spacing: 12) {
                 Text("No account profiles yet")
                     .font(.subheadline.weight(.medium))
-                Text("Sign in with GitHub or GitLab in your browser, or add a GitHub, GitLab, or Bitbucket profile manually.")
+                Text("Choose a provider to add your first Git account:")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
 
-                Button {
-                    store.beginBrowserLogin(target: BrowserLoginTarget(provider: .github))
-                } label: {
-                    Label("Sign in with GitHub in Browser", systemImage: "globe")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.small)
-                .disabled(store.isBrowserLoginActive)
-
-                HStack(spacing: 6) {
-                    Button("+ GitHub") {
-                        editorMode = .create(presetName: nil, provider: .github)
+                HStack(spacing: 10) {
+                    ForEach(GitProvider.allCases) { provider in
+                        ProviderTileButton(provider: provider) {
+                            destination = .editor(.create(presetName: nil, provider: provider))
+                        }
                     }
-                    .controlSize(.small)
-
-                    Button("+ GitLab") {
-                        editorMode = .create(presetName: nil, provider: .gitlab)
-                    }
-                    .controlSize(.small)
-
-                    Button("+ Bitbucket") {
-                        editorMode = .create(presetName: nil, provider: .bitbucket)
-                    }
-                    .controlSize(.small)
                 }
             }
-            .padding(10)
+            .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Color(nsColor: .controlBackgroundColor).opacity(0.5), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             .overlay(
@@ -271,13 +293,13 @@ struct MenuBarPopoverView: View {
                     .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
             )
         } else {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 8) {
                 Text("PROFILES")
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(.secondary)
 
                 ScrollView {
-                    VStack(spacing: 7) {
+                    VStack(spacing: 9) {
                         ForEach(store.profiles) { profile in
                             let isActive = store.activeProfile?.id == profile.id
                             let isGitOnly = !isActive && (store.gitMatchedProfile?.id == profile.id)
@@ -292,13 +314,14 @@ struct MenuBarPopoverView: View {
                                     Task { await store.switchToProfile(profile) }
                                 },
                                 onEdit: {
-                                    editorMode = .edit(profile)
+                                    destination = .editor(.edit(profile))
                                 }
                             )
                         }
                     }
+                    .padding(.vertical, 1)
                 }
-                .frame(maxHeight: 260)
+                .frame(maxHeight: 340)
             }
         }
     }
@@ -419,7 +442,7 @@ struct MenuBarPopoverView: View {
             .help("Sign in via browser and automatically create & activate profile")
 
             Button {
-                editorMode = .create(presetName: nil)
+                destination = .chooseProvider
             } label: {
                 Label("Add", systemImage: "plus")
                     .font(.caption)
@@ -450,5 +473,41 @@ struct MenuBarPopoverView: View {
     private func openSettingsWindow() {
         NSApp.activate(ignoringOtherApps: true)
         openSettings()
+    }
+}
+
+/// Tactile provider tile displaying GitHub, GitLab, or Bitbucket icons when adding an account.
+private struct ProviderTileButton: View {
+    let provider: GitProvider
+    let action: () -> Void
+
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 8) {
+                ProviderIconView(provider: provider, size: 30)
+
+                Text(provider.displayName)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.primary)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 14)
+            .padding(.horizontal, 8)
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(isHovered ? Color.accentColor.opacity(0.12) : Color(nsColor: .controlBackgroundColor))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(isHovered ? Color.accentColor.opacity(0.45) : Color.primary.opacity(0.10), lineWidth: 1)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering in
+            isHovered = hovering
+        }
     }
 }

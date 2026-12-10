@@ -15,10 +15,10 @@ struct ProfileCardView: View {
 
     var body: some View {
         Button(action: onSelect) {
-            HStack(spacing: 10) {
+            HStack(spacing: 12) {
                 indicatorView
 
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: 5) {
                     HStack(spacing: 6) {
                         Text(profile.name)
                             .font(.subheadline.weight(.semibold))
@@ -66,13 +66,16 @@ struct ProfileCardView: View {
                         .lineLimit(1)
                         .truncationMode(.middle)
 
-                    HStack(spacing: 4) {
-                        Text(profile.provider.displayName)
-                            .font(.caption2.weight(.medium))
-                            .padding(.horizontal, 5)
-                            .padding(.vertical, 1)
-                            .background(providerBadgeColor.opacity(0.14), in: Capsule())
-                            .foregroundStyle(providerBadgeColor)
+                    HStack(spacing: 6) {
+                        HStack(spacing: 4) {
+                            ProviderIconView(provider: profile.provider, size: 11)
+                            Text(profile.provider.displayName)
+                        }
+                        .font(.caption2.weight(.medium))
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(providerBadgeColor.opacity(0.14), in: Capsule())
+                        .foregroundStyle(providerBadgeColor)
 
                         Text(accountSubtitle)
                             .font(.caption2)
@@ -86,14 +89,14 @@ struct ProfileCardView: View {
                     Image(systemName: "pencil")
                         .font(.caption)
                         .foregroundStyle(isHovered ? .primary : .tertiary)
-                        .frame(width: 22, height: 22)
+                        .frame(width: 24, height: 24)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .help("Edit \(profile.name)")
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 9)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 11)
             .background(cardBackground)
             .overlay(cardBorder)
             .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
