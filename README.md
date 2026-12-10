@@ -41,6 +41,33 @@ A lightweight, native macOS menu bar app built with Swift and SwiftUI for instan
 - For GitLab profiles: [GitLab CLI (`glab`)](https://gitlab.com/gitlab-org/cli) (`brew install glab`) and/or a GitLab Personal Access Token stored in GitSwitcher's macOS Keychain
 - For Bitbucket profiles: a Bitbucket API Token / App Password stored in GitSwitcher's macOS Keychain (optional if using SSH keys)
 
+## Installation
+
+### Homebrew (Recommended)
+
+```bash
+brew tap prabhatpoddar/tap
+brew install --cask gitswitch
+```
+
+Or in a single command:
+
+```bash
+brew install --cask prabhatpoddar/tap/gitswitch
+```
+
+To upgrade later:
+
+```bash
+brew upgrade --cask gitswitch
+```
+
+> [!NOTE]
+> Release builds are currently ad-hoc signed. The cask automatically clears the macOS quarantine attribute during installation; if Gatekeeper prompts on first launch, run:
+> ```bash
+> xattr -dr com.apple.quarantine /Applications/GitSwitcher.app
+> ```
+
 ## Build & Run
 
 ### Option 1: Build with `xcodebuild`
